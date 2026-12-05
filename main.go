@@ -41,6 +41,8 @@ func main() {
 	fzfFlag := flag.Bool("fzf", true, "enable fuzzy entries selection")
 	showID := flag.Bool("showID", true, "show IDs of entries. Only works when -fzf=true")
 	idFlag := flag.Int("id", -1, "print entry by its ID")
+	scanFlag := flag.Bool("scan", false, "look up the words the input starts with, deinflecting conjugated forms")
+	jsonFlag := flag.Bool("json", false, "print -scan results as JSON")
 
 	flag.Usage = func() {
 		fmt.Fprintf(os.Stderr, "%s: A Japanese Dictionary CLI Tool\n", appName)
@@ -154,6 +156,27 @@ func main() {
 		osArch := runtime.GOOS + "/" + runtime.GOARCH
 		fmt.Printf("%s %s\n", version, osArch)
 		os.Exit(0)
+	case *scanFlag:
+		if !hasAtLeastOneEntry {
+			log.Fatal(msgNoDictInstalled)
+		}
+		results, err := scan(store, strings.Join(flag.Args(), " "), *limitFlag)
+		if err != nil {
+			log.Fatalf("Scan failed: %v", err)
+		}
+		if *jsonFlag {
+			out, err := sonic.Marshal(results)
+			if err != nil {
+				log.Fatalf("Failed to encode results: %v", err)
+			}
+			fmt.Println(string(out))
+			return
+		}
+		if len(results) == 0 {
+			fmt.Println("No results found")
+			return
+		}
+		fmt.Print(formatScan(results))
 	case strings.TrimSpace(*importFlag) != "":
 		f, err := os.Open(*importFlag)
 		if err != nil {

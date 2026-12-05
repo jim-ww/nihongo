@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"unicode"
 
 	"github.com/gojp/kana"
 	_ "modernc.org/sqlite"
@@ -233,6 +234,48 @@ func (d *DB) Search(input string, limit int, isEnglish bool) ([]FtsDict, error) 
 	}
 	defer rows.Close()
 
+	return scanEntries(rows)
+}
+
+// FindExact returns entries whose expression or reading equals one of terms.
+func (d *DB) FindExact(terms []string) ([]FtsDict, error) {
+	want := map[string]bool{}
+	var phrases []string
+	for _, t := range terms {
+		if want[t] || !strings.ContainsFunc(t, func(r rune) bool { return unicode.IsLetter(r) || unicode.IsNumber(r) }) {
+			continue
+		}
+		want[t] = true
+		phrases = append(phrases, ftsQuote(t))
+	}
+	if len(phrases) == 0 {
+		return nil, nil
+	}
+
+	rows, err := d.Query(`
+        SELECT rowid, expression, reading, reading_romaji, reading_romaji_alt, definitions, examples, pos, groups_json, forms,
+               definition_tags, term_tags, score, sequence
+        FROM fts_dict
+        WHERE fts_dict MATCH ?`, "{expression reading} : ("+strings.Join(phrases, " OR ")+")")
+	if err != nil {
+		return nil, fmt.Errorf("query failed: %w", err)
+	}
+	defer rows.Close()
+
+	all, err := scanEntries(rows)
+	if err != nil {
+		return nil, err
+	}
+	entries := all[:0]
+	for _, e := range all {
+		if want[e.Expression] || want[e.Reading] {
+			entries = append(entries, e)
+		}
+	}
+	return entries, nil
+}
+
+func scanEntries(rows *sql.Rows) ([]FtsDict, error) {
 	var entries []FtsDict
 	for rows.Next() {
 		var dict FtsDict
@@ -254,7 +297,7 @@ func (d *DB) Search(input string, limit int, isEnglish bool) ([]FtsDict, error) 
 
 		entries = append(entries, dict)
 	}
-	return entries, nil
+	return entries, rows.Err()
 }
 
 func (d *DB) Close() error {

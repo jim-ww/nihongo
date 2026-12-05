@@ -23,7 +23,7 @@ type SenseGroup struct {
 }
 
 type FtsDict struct {
-	RowID            int          `db:"rowid"`
+	RowID            int          `db:"rowid" json:"id"`
 	Expression       string       `db:"expression" json:"expression"`
 	Reading          string       `db:"reading" json:"reading"`
 	ReadingRomaji    string       `db:"reading_romaji" json:"reading_romaji"`
@@ -43,6 +43,7 @@ type Store interface {
 	InsertFtsDictBatch(bank []FtsDict) error
 	FindEntryByID(id int) (FtsDict, error)
 	Search(input string, limit int, isEnglish bool) ([]FtsDict, error)
+	FindExact(terms []string) ([]FtsDict, error)
 	HasAtLeastOneEntry() (bool, error)
 	Close() error
 }
