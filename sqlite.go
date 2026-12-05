@@ -123,7 +123,7 @@ func (d *DB) InsertFtsDictBatch(bank []FtsDict) error {
 
 func (d *DB) HasAtLeastOneEntry() (bool, error) {
 	var has bool
-	err := d.QueryRow("SELECT COUNT(*) > 0 FROM fts_dict").Scan(&has)
+	err := d.QueryRow("SELECT EXISTS (SELECT 1 FROM fts_dict)").Scan(&has)
 	return has, err
 }
 
