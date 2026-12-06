@@ -35,8 +35,18 @@
             wrapProgram $out/bin/nihongo --prefix PATH : ${pkgs.lib.makeBinPath runtimeDeps}
           '';
         };
+        mpvNihongo = pkgs.mpvScripts.buildLua {
+          pname = "mpv-nihongo";
+          inherit (nihongoPkg) version src;
+          scriptPath = "mpv/nihongo.lua";
+          postPatch = ''
+            substituteInPlace mpv/nihongo.lua \
+              --replace-fail 'binary = "nihongo"' 'binary = "${nihongoPkg}/bin/nihongo"'
+          '';
+        };
       in {
         packages.default = nihongoPkg;
+        packages.mpv-nihongo = mpvNihongo;
 
         devShells.default = pkgs.mkShell {
           buildInputs = [pkgs.go] ++ runtimeDeps;

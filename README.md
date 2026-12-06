@@ -21,6 +21,8 @@ Search instantly by **romaji**, **hiragana**, **katakana**, or **kanji**. Or loo
 - ✅ View full entry details (definitions, example sentences, tags, etc.)
 - ✅ Lookup by internal ID: `nihongo -id 115754`
 - ✅ Show installed dictionary metadata: `nihongo -info`
+- ✅ Look up conjugated words in running text: `nihongo -scan 食べなかった` finds 食べる
+- ✅ [mpv integration](#mpv-integration): look up words in subtitles while watching
 
 ### What an entry looks like
 
@@ -150,6 +152,53 @@ nihongo -clearCache
 | `-dictDownloadUrl`    | Custom dictionary download URL                   | Jitendex latest |
 | `-clearCache`         | Delete cached downloaded zip files               | false   |
 | `-version`            | Print version and build info                     | false   |
+| `-scan`               | Look up the words the input starts with, deinflecting conjugated forms (exits with code 2 if no dictionary is installed) | false |
+| `-json`               | Print `-scan` results as JSON                    | false   |
+
+## mpv integration
+
+`mpv/nihongo.lua` lets you look up words in the current subtitle line without leaving mpv. It pauses playback, redraws the line at the top of the screen and shows the entry for the word under a cursor, deinflecting conjugated forms.
+
+### Install
+
+With Nix, add the script package (it has the path to `nihongo` built in):
+
+```nix
+programs.mpv.scripts = [ inputs.nihongo.packages.${system}.mpv-nihongo ];
+```
+
+Otherwise, copy `mpv/nihongo.lua` into `~/.config/mpv/scripts/` and make sure `nihongo` is in your `PATH`.
+
+Then bind a key in `input.conf`:
+
+```
+d script-binding nihongo/lookup
+```
+
+If no dictionary is installed yet, the script offers to download Jitendex when you press `D` in lookup mode.
+
+### Keys in lookup mode
+
+| Key              | Action                                   |
+|------------------|------------------------------------------|
+| `h` / `l`, `←` / `→` | Move cursor by one character         |
+| `w` / `b`        | Jump to next word / back one character   |
+| `j` / `k`, `↓` / `↑` | Cycle through matches                |
+| `Enter`          | Show all senses                          |
+| `D`              | Download dictionary (if none installed)  |
+| `Esc` / `d`      | Leave lookup mode and resume playback    |
+
+### Options
+
+Set in `~/.config/mpv/script-opts/nihongo.conf`:
+
+| Option      | Description                          | Default            |
+|-------------|--------------------------------------|--------------------|
+| `binary`    | Path to the `nihongo` binary         | `nihongo`          |
+| `results`   | Number of matches to cycle through   | `8`                |
+| `senses`    | Senses shown before `Enter`          | `4`                |
+| `font_size` | Font size                            | `30`               |
+| `font`      | Font, must have Japanese glyphs      | `Noto Sans CJK JP` |
 
 ## Contributing
 
