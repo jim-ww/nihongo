@@ -24,6 +24,7 @@ const (
 	dictInfoFileName   = "dictionary.json"
 	dbFileName         = "nihongo.db"
 	msgNoDictInstalled = "You do not have any dictionaries installed. Use -download or -import command first."
+	exitNoDict         = 2
 )
 
 var romajiFlag = flag.Bool("r", false, "show romaji in list of results")
@@ -158,7 +159,8 @@ func main() {
 		os.Exit(0)
 	case *scanFlag:
 		if !hasAtLeastOneEntry {
-			log.Fatal(msgNoDictInstalled)
+			fmt.Fprintln(os.Stderr, msgNoDictInstalled)
+			os.Exit(exitNoDict)
 		}
 		results, err := scan(store, strings.Join(flag.Args(), " "), *limitFlag)
 		if err != nil {
